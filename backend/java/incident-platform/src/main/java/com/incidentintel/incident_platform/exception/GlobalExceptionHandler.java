@@ -24,4 +24,15 @@ public class GlobalExceptionHandler{
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidIncidentStatus(
+        IllegalStateException exception, HttpServletRequest request){
+
+            ApiErrorResponse response = new ApiErrorResponse(HttpStatus.BAD_REQUEST.value(), 
+            HttpStatus.BAD_REQUEST.getReasonPhrase(), 
+            exception.getMessage(), request.getRequestURI(), Instant.now());
+
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
 }

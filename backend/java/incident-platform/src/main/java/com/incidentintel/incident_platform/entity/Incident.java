@@ -40,7 +40,7 @@ public class Incident {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false,length=20)
-    private IncidentStatus status;
+    private IncidentStatus status = IncidentStatus.OPEN;
 
     @Column(nullable = false,insertable = false,updatable = false)
     private Instant createdAt;
@@ -105,9 +105,39 @@ public class Incident {
         return status;
     }
 
-    public void setStatus(IncidentStatus status){
-        this.status=status;
+    public void statusTranstionTo(IncidentStatus newStatus){
+        boolean isValidTransition = switch(this.status){
+            case OPEN -> newStatus == IncidentStatus.INVESTIGATING;
+            case INVESTIGATING -> newStatus == IncidentStatus.MITIGATING;
+            case MITIGATING -> newStatus == IncidentStatus.RESOLVED;
+            case RESOLVED -> newStatus == IncidentStatus.CLOSED;
+            case CLOSED -> false;
+        };
+
+        if(!isValidTransition){
+            throw new IllegalStateException(
+                "Invalid Incident Status Transition from" + this.status + "to" + this.status
+            );
+        }
+        this.status=newStatus;
+
+        if ( newStatus == IncidentStatus.RESOLVED){
+            this.resolvedAt=Instant.now();
+        }
     }
+
+    // reopening incidents function
+    public void reOpen(){
+        if ( this.status != IncidentStatus.RESOLVED && this.status != IncidentStatus.CLOSED){
+            throw new IllegalStateException(
+                "Only Resolved or closed States can be reopened"
+            );
+        }
+
+        this.status= IncidentStatus.INVESTIGATING;
+        this.resolvedAt=null;
+    }
+
 
     public Instant getCreatedAt(){
         return createdAt;
