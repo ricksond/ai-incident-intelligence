@@ -5,6 +5,9 @@ import com.incidentintel.incident_platform.entity.Incident;
 import com.incidentintel.incident_platform.enums.IncidentStatus;
 import com.incidentintel.incident_platform.exception.IncidentNotFoundException;
 import com.incidentintel.incident_platform.repository.IncidentRepository;
+
+import jakarta.transaction.Transactional;
+
 import com.incidentintel.incident_platform.dto.CreateIncidentRequest;
 
 import java.util.List;
@@ -28,6 +31,26 @@ public class IncidentService {
         return incidentRepository.findById(id).orElseThrow(() -> new IncidentNotFoundException("Incident Not Found With ID: " +id));
     }
 
+    // change existing incidentStatus
+    @Transactional
+    public Incident transitionIncidentStatus(UUID id, IncidentStatus newStatus){
+        Incident incident = getIncidentById(id);
+
+        incident.statusTranstionTo(newStatus);
+
+        return incidentRepository.save(incident);
+    }
+
+    // reopen an incident
+    @Transactional
+    public Incident reopenIncident(UUID id){
+        Incident incident = getIncidentById(id);
+
+        incident.reOpen();
+
+        return incidentRepository.save(incident);
+    }
+    @Transactional
     public Incident createIncident(CreateIncidentRequest request){
         Incident incident=new Incident();
 
@@ -35,8 +58,6 @@ public class IncidentService {
         incident.setDescription(request.getDescription());
         incident.setServiceName(request.getServiceName());
         incident.setSeverity(request.getSeverity());
-
-        incident.setStatus(IncidentStatus.OPEN);
 
         return incidentRepository.save(incident);
     }
